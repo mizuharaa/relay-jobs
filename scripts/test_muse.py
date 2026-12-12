@@ -1,10 +1,44 @@
 import sqlite3
+import tempfile
+import json
+from contextlib import redirect_stdout
+from io import StringIO
 import unittest
 from unittest.mock import patch
 import muse
 
 
 class Bridge(unittest.TestCase):
+    @patch('muse.smtplib.SMTP_SSL')
+    def test_command_flow(self, smtp):
+        with tempfile.TemporaryDirectory() as directory, patch.object(muse, 'DATA', muse.Path(directory)), \
+                patch.dict(muse.os.environ, MUSE_TO='agent@muse.ai', MUSE_GMAIL='test@gmail.com',
+                           MUSE_APP_PASSWORD='test'), redirect_stdout(StringIO()):
+            pdf = muse.DATA / 'sample.pdf'
+            pdf.write_bytes(b'%PDF-test')
+            info = dict(path=str(pdf), confirmed_by_user=True, sha256=muse.hashlib.sha256(pdf.read_bytes()).hexdigest())
+            facts = dict(graduation='2030', degree='BS', availability='summer', work_authorization={},
+                         sponsorship={}, relocation={}, robotics_terms=[], resumes={'swe': info})
+            url = 'https://job-boards.greenhouse.io/example/jobs/123'
+            job = dict(company='example', location_check='US', sources=['intern'], status='lead_only', lane='swe', url=url)
+            for name, value in [('profile', facts), ('jobs', [job]), ('status', dict(checked_at=muse.datetime.now(muse.timezone.utc).isoformat()))]:
+                (muse.DATA / (name + '.json')).write_text(json.dumps(value))
+            def run(*args):
+                with patch.object(muse.sys, 'argv', ['muse.py', *args]):
+                    muse.main()
+            run('preview')
+            smtp.assert_not_called()
+            pdf.write_bytes(b'%PDF-changed')
+            self.assertRaises(ValueError, run, 'apply')
+            pdf.write_bytes(b'%PDF-test')
+            run('apply')
+            run('apply')
+            smtp.return_value.__enter__.return_value.send_message.assert_called_once()
+            run('confirm', '--url', url, '--receipt', 'example-id')
+            db = muse.ledger(muse.DATA / 'muse.sqlite')
+            self.assertEqual(db.execute('SELECT state,receipt FROM queue').fetchall(), [('confirmed','example-id')])
+            db.close()
+
     def test_targets(self):
         self.assertEqual(muse.target('https://boards.greenhouse.io/acme/jobs/123?from=test'),
                          muse.target('https://job-boards.greenhouse.io/acme/jobs/123'))
@@ -20,8 +54,12 @@ class Bridge(unittest.TestCase):
 
     @patch('muse.smtplib.SMTP_SSL')
     def test_delivery(self, ssl):
+        output = patch('builtins.print')
+        output.start()
+        self.addCleanup(output.stop)
         smtp = ssl.return_value.__enter__.return_value
         db = muse.ledger(':memory:')
+        self.addCleanup(db.close)
         args = (db, {'id': ('https://example.org', 'swe')}, 'test', 'test@gmail.com')
         with self.assertRaises(ValueError):
             muse.dispatch(*args, 'agent@muse.ai.invalid', 'test')

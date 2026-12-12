@@ -8,6 +8,7 @@ import smtplib
 import sqlite3
 import ssl
 import sys
+from contextlib import closing
 from datetime import datetime, timezone, timedelta
 from email.message import EmailMessage
 from email.utils import make_msgid
@@ -136,7 +137,11 @@ def main():
     if args.action == 'daily':
         collect.run()
     DATA.mkdir(parents=True, exist_ok=True)
-    db = ledger(DATA / 'muse.sqlite')
+    with closing(ledger(DATA / 'muse.sqlite')) as db:
+        execute(db, args, parser)
+
+
+def execute(db, args, parser):
     if args.action == 'confirm':
         if not args.url or not (args.receipt or '').strip():
             parser.error('supply the dispatched --url and employer --receipt')
