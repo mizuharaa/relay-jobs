@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relay — Job applications from your terminal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#171717;font:17px/1.45 Arial,sans-serif;letter-spacing:-.025em}
+header,main,footer{width:min(1140px,90%);margin:auto}
+header,footer,.logo,.tabs,button,nav{display:flex;align-items:center}
+header,footer{justify-content:space-between;padding:26px 0}
+.logo{font-size:28px;letter-spacing:-.07em;font-weight:700;gap:9px}
+.logo svg{width:33px}
+nav{gap:26px;font-size:15px}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,p{margin:0}
+h1,h2{font-weight:500;letter-spacing:-.065em;line-height:1.01}
+h1{font-size:clamp(47px,6.1vw,92px);margin:68px auto 22px}
+h2{font-size:clamp(38px,4vw,64px)}
+.hero{text-align:center}
+.hero p{color:#555;font-size:clamp(17px,1.6vw,21px);max-width:535px;margin:auto;text-wrap:balance}
+.stage{position:relative;isolation:isolate;overflow:hidden;background:#151415;border-radius:25px;margin:44px auto 0;color:#fff;display:grid;grid-template-columns:1fr 1.2fr;align-items:center;min-height:450px;padding:54px 7%}
+.stage:before{content:"";position:absolute;inset:0;background:radial-gradient(#ffffff24 .65px,transparent 1px) 0 0/6px 6px;z-index:-2}
+#waves{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.47;mask-image:linear-gradient(90deg,transparent 15%,black 88%)}
+small,.tabs,code,.stamp,.post,button{font:12px/1.35 Consolas,monospace;letter-spacing:.025em}
+small,.stamp,.post{text-transform:uppercase}
+small{color:#ff8755}
+h3{font-weight:500;font-size:clamp(32px,3.1vw,48px);line-height:1.04;letter-spacing:-.055em;margin:17px 0}
+#detail{color:#cac7c5;max-width:320px;min-height:86px}
+.tabs{gap:6px;margin-top:26px}
+button{cursor:pointer;background:transparent;color:inherit;border:1px solid #575557;padding:11px 14px;border-radius:7px;min-height:44px}
+button:hover{border-color:#ff8755}
+button[aria-pressed=true]{background:white;color:#181718;border-color:white}
+.art{width:min(95%,394px);margin:auto;position:relative;aspect-ratio:1.22;transform:rotate(5deg);transition:transform .5s}
+.back,.front,.letter{position:absolute;box-shadow:0 8px 14px #0003;border-radius:10px}
+.back,.front{bottom:0;width:100%;background:#c84006;height:73%}
+.front{display:flex;justify-content:space-between;align-items:end;padding:6%;background:linear-gradient(150deg,#ff8441,#ff5200 73%);clip-path:polygon(0 0,100% 34%,100% 100%,0 100%);color:#341508}
+.front b{font-size:clamp(28px,4vw,54px);letter-spacing:-.08em;line-height:1}
+.letter{width:88%;height:77%;left:5%;padding:6%;background:repeating-linear-gradient(#fafafa,#fafafa 26px,#ddd 27px);color:#171717;transform:rotate(-11deg);transition:transform .45s}
+.letter strong{display:block;font-size:clamp(18px,2vw,28px);letter-spacing:-.055em;margin-top:8px}
+.stamp{position:absolute;right:6%;top:9%;color:#3644ce;border:2px solid;padding:3%;transform:rotate(9deg);font-weight:bold}
+.post,.stamp{font-size:clamp(9px,1vw,12px)}
+#setup{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;align-items:center;margin:105px auto}
+#setup p{margin:22px 0;max-width:390px;color:#555}
+#setup a,footer a{text-decoration:underline;text-underline-offset:4px}
+.console{background:#171617;color:#f8f8f8;padding:22px;border-radius:15px;box-shadow:0 23px 42px #0002}
+.console div{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #444;margin-bottom:16px}
+code{display:block;font-size:14px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{font-size:14px;border-top:1px solid #ddd}
+@media(max-width:760px){.stage,#setup{grid-template-columns:1fr;gap:36px}.stage{padding:30px 7%}.art{width:min(85%,290px)}#setup{margin:70px auto}h1{margin-top:42px}nav{gap:15px}#detail{min-height:74px}.tabs{margin-top:16px}button{padding:10px}.console{min-width:0;padding:16px}.stamp{top:6%;padding:2%}.letter strong{margin-top:10px}.post{font-size:9px}}
+.front{height:56%;clip-path:polygon(0 5%,100% 31%,100% 100%,0 100%)}
+.letter strong{margin-top:2px}
+@media(max-width:430px){.art{width:94%}.letter{padding:4%}.tabs button{padding:8px}nav{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header><a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff5c0a"/><path d="M5 11l11 8 11-8M5 17l11 8 11-8" fill="none" stroke="#181415" stroke-width="3"/></svg>Relay</a><nav><a href="#setup">Setup</a><a href="https://github.com/mizuharaa/relay-jobs">GitHub ↗</a></nav></header>
+<main>
+<section class="hero"><h1>From shortlist<br>to submitted.</h1><p>Find jobs from your terminal. Send a batch to Muse and track the applications employers confirm.</p></section>
+<section class="stage" aria-label="Interactive example">
+<svg id="waves" viewBox="0 0 1100 450" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div><small>Interactive demo / Sample job</small>
+<div aria-live="polite"><h3 id="title">Pick a role.</h3><p id="detail">Relay checks the location and selects your robotics résumé for a controls internship.</p></div>
+<div class="tabs"><button aria-pressed="true">01 Find</button><button aria-pressed="false">02 Send</button><button aria-pressed="false">03 Track</button></div></div>
+<div class="art" aria-hidden="true"><div class="back"></div><div class="letter"><span class="post">Field Robotics</span><strong>Controls intern</strong><span class="stamp">Preview</span></div><div class="front"><b>Relay</b><span class="post" id="ref">01 / Robotics.pdf</span></div></div>
+</section>
+<section id="setup"><div><h2>Run your first<br>preview.</h2><p>Start with Python 3.11 or newer. Add your private profile and PDFs before previewing. Sending requires a verified Gmail address, Muse and HitApply.</p><a href="https://github.com/mizuharaa/relay-jobs#quick-start">Read the setup guide ↗</a></div>
+<div class="console"><div><small>Terminal / Setup</small><button id="copy">Copy commands</button></div><code>git clone https://github.com/mizuharaa/relay-jobs.git
+cd relay-jobs
+python scripts/collect.py
+python scripts/muse.py setup</code></div></section>
+</main>
+<footer><span>Relay · Independent project</span><a href="https://hitapply.app/help/plans">Check application limits ↗</a></footer>
+<script>
+const el=s=>document.querySelector(s),tabs=document.querySelectorAll('.tabs button')
+const stages=[[el('#title').textContent,el('#detail').textContent,'Preview','Robotics.pdf'],['Hand it to Muse.','Muse checks the requirements and uses HitApply to fill the form. Missing answers stay on hold.','In transit','Sent to Muse'],['Check the receipt.','Read the Muse report. Record the employer’s confirmation in your ledger to close the application.','Received','Recorded']]
+tabs.forEach((button,index)=>button.onclick=()=>{
+ tabs.forEach(b=>b.setAttribute('aria-pressed',b===button))
+ const [title,detail,stamp,ref]=stages[index]
+ el('#title').textContent=title
+ el('#detail').textContent=detail
+ el('.stamp').textContent=stamp
+ el('#ref').textContent='0'+(index+1)+' / '+ref
+ el('.art').style.transform='rotate('+[5,-6,0][index]+'deg)'
+ el('.letter').style.transform=['rotate(-11deg)','translateY(5%)','rotate(4deg) translateY(-8%)'][index]
+ el('.front').style.background=['','#3644ce','#ff9966'][index]
+ el('.front').style.color=index===1?'white':''
+})
+el('#copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(el('code').textContent);el('#copy').textContent='Copied'}
+ catch{getSelection().selectAllChildren(el('code'));el('#copy').textContent='Selected · copy now'}
+}
+const svg=el('#waves')
+for(let i=0;i<46;i++){
+ const p=document.createElementNS(svg.namespaceURI,'path')
+ p.setAttribute('d','M0 '+(260+i*6)+' Q420 '+(520-i*8)+' 590 '+(225+i*5)+' T1150 '+(30+i*11))
+ p.setAttribute('stroke','#99918d');p.setAttribute('stroke-width','.8');p.setAttribute('fill','none');svg.append(p)
+}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)svg.animate([{transform:'scale(1.08)'},{transform:'scale(1.3) rotate(-7deg)'}],{duration:10500,direction:'alternate',iterations:Infinity})
+</script>
+</html>
