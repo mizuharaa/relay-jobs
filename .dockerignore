@@ -1,0 +1,5 @@
+**
+!scripts/
+scripts/*
+!scripts/collect.py
+!scripts/muse.py
