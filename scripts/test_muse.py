@@ -33,7 +33,12 @@ class Bridge(unittest.TestCase):
             pdf.write_bytes(b'%PDF-test')
             run('apply')
             run('apply')
-            smtp.return_value.__enter__.return_value.send_message.assert_called_once()
+            send = smtp.return_value.__enter__.return_value.send_message
+            send.assert_called_once()
+            message = send.call_args.args[0]
+            self.assertEqual(message['To'], 'agent@muse.ai')
+            self.assertIn('directly through the official employer forms', message.get_content())
+            self.assertIn('Stop at the free usage limit', message.get_content())
             run('confirm', '--url', url, '--receipt', 'example-id')
             db = muse.ledger(muse.DATA / 'muse.sqlite')
             self.assertEqual(db.execute('SELECT state,receipt FROM queue').fetchall(), [('confirmed','example-id')])

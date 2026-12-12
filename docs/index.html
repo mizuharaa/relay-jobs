@@ -64,16 +64,16 @@ footer{font-size:14px;border-top:1px solid #ddd}
 <div class="tabs"><button aria-pressed="true">01 Find</button><button aria-pressed="false">02 Send</button><button aria-pressed="false">03 Track</button></div></div>
 <div class="art" aria-hidden="true"><div class="back"></div><div class="letter"><span class="post">Field Robotics</span><strong>Controls intern</strong><span class="stamp">Preview</span></div><div class="front"><b>Relay</b><span class="post" id="ref">01 / Robotics.pdf</span></div></div>
 </section>
-<section id="setup"><div><h2>Run your first<br>preview.</h2><p>Start with Python 3.11 or newer. Add your private profile and PDFs before previewing. Sending requires a verified Gmail address, Muse and HitApply.</p><a href="https://github.com/mizuharaa/relay-jobs#quick-start">Read the setup guide ↗</a></div>
+<section id="setup"><div><h2>Run your first<br>preview.</h2><p>Start with Python 3.11 or newer. Add your private profile and PDFs before previewing. Search is free. To request applications, connect your verified Gmail address to Muse.</p><a href="https://github.com/mizuharaa/relay-jobs#quick-start">Read the setup guide ↗</a></div>
 <div class="console"><div><small>Terminal / Setup</small><button id="copy">Copy commands</button></div><code>git clone https://github.com/mizuharaa/relay-jobs.git
 cd relay-jobs
 python scripts/collect.py
 python scripts/muse.py setup</code></div></section>
 </main>
-<footer><span>Relay · Independent project</span><a href="https://hitapply.app/help/plans">Check application limits ↗</a></footer>
+<footer><span>Relay · Independent project</span><a href="https://www.meta.com/help/subscriptions/1021145227643680/">Check Muse limits ↗</a></footer>
 <script>
 const el=s=>document.querySelector(s),tabs=document.querySelectorAll('.tabs button')
-const stages=[[el('#title').textContent,el('#detail').textContent,'Preview','Robotics.pdf'],['Hand it to Muse.','Muse checks the requirements and uses HitApply to fill the form. Missing answers stay on hold.','In transit','Sent to Muse'],['Check the receipt.','Read the Muse report. Record the employer’s confirmation in your ledger to close the application.','Received','Recorded']]
+const stages=[[el('#title').textContent,el('#detail').textContent,'Preview','Robotics.pdf'],['Hand it to Muse.','Ask Muse to apply on the employer?s site. Some forms need your approval.','In transit','Sent to Muse'],['Check the receipt.','Read the Muse report. Record the employer’s confirmation in your ledger to close the application.','Received','Recorded']]
 tabs.forEach((button,index)=>button.onclick=()=>{
  tabs.forEach(b=>b.setAttribute('aria-pressed',b===button))
  const [title,detail,stamp,ref]=stages[index]

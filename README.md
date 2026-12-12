@@ -1,6 +1,6 @@
 # Relay
 
-A Python terminal skill for US robotics, hardware and software searches. The collector reads public sources. A separate command emails instructions and selected links to your own Meta Muse agent. HitApply and Muse handle applications off your computer. This is an independent integration. No Jobright account access.
+A Python terminal skill for US robotics, hardware and software searches. The collector reads public sources. A separate command emails instructions and selected links to your own Meta Muse agent. Relay asks Muse to use its own browser on the employer?s site. No paid application service is required. This is an independent integration. No Jobright account access.
 
 ## Quick start
 
@@ -31,7 +31,7 @@ Preview requires a private profile in ~/.codex/jobright-daily/profile.json or un
 
 ## Connect once
 
-1. In [Muse](https://ai.meta.com/muse/) on the web, paste the setup line from [HitApply](https://hitapply.app/help/assistants/auto-apply). Approve its connector there. Put credentials only in its secure prompts. Check your saved answers, prior applications, and exact PDF availability. If exact files are unavailable the instructions ask Muse to hold the job.
+1. Use [Muse?s browser](https://www.meta.com/help/superintelligence/2124746764949121/) on the free plan. Make the named PDFs available privately to Muse. Sign in only through secure prompts. Check your saved answers, prior applications, and exact PDF availability. If exact files are unavailable the instructions ask Muse to hold the job.
 2. Ask Muse for its email address and [verify your own Gmail sender](https://www.meta.com/help/superintelligence/1149305437517250/). Only link mail you alone control. Test by sending a harmless request from that address first.
 3. Set MUSE_TO to your personal @muse.ai destination and MUSE_GMAIL to that verified Gmail address. Use a [Google app password](https://support.google.com/accounts/answer/185833) at the hidden prompt, never your normal password. Scheduled hosts require MUSE_APP_PASSWORD from a private secret store. If your account cannot use app passwords, use preview and paste the result into Muse yourself.
 
@@ -43,7 +43,7 @@ python scripts/muse.py status
 python scripts/muse.py confirm --url "exact URL from status" --receipt "employer confirmation ID"
 ```
 
-The apply command selects again from current data. Avoid refreshing feeds between preview and apply. It sends links, filenames and the profile facts shown in preview, without attachments or demographic data. A request can lead to real submissions without another prompt. Start with one. Check site rules and your remaining [HitApply allowance](https://hitapply.app/help/plans). Counts are roles requested, not guaranteed submissions. There is no live quota API here.
+The apply command selects again from current data. Avoid refreshing feeds between preview and apply. It sends links, filenames and the profile facts shown in preview, without attachments or demographic data. A request can lead to real submissions without another prompt. Start with one. Check site rules and [Muse free usage limits](https://www.meta.com/help/subscriptions/1021145227643680/). Some browser actions may require approval. Direct form submission is unverified. Counts are roles requested, not guaranteed submissions. There is no live quota API here.
 
 Only selected US Greenhouse, Ashby, Lever and Workday paths are forwarded. Others stay in jobs.csv. Employers and eligibility still need verification in Muse. The ledger prevents local repeats for the same normalized link. It cannot see applications made elsewhere. Check Sent mail, Muse and employer history for uncertain outcomes. Record confirmed outcomes manually. Never delete the ledger to retry.
 

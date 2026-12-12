@@ -1,12 +1,12 @@
 ---
 name: relay-jobs
-description: Collect US engineering jobs, preview selected roles and dispatch an explicitly requested batch to a verified Meta Muse address for HitApply. Use for Relay job search, Muse apply and receipt tracking.
+description: Collect US engineering jobs, preview selected roles and dispatch an explicitly requested batch to a verified Meta Muse address for direct employer applications. Use for Relay job search, Muse apply and receipt tracking.
 ---
 
 Run commands from this skill folder. Keep profile.json, PDFs and the SQLite ledger in the user's private data directory outside the checkout. See README.md for the profile schema. Never ask for credentials in chat.
 
 For setup run `python scripts/muse.py setup`. Refresh listings with `python scripts/collect.py` and report feed failures. For a search or preview run `python scripts/muse.py preview --count N`. A preview sends nothing.
 
-For explicit application requests, check the preview against the user's selected scope, remaining allowance and previously submitted roles. When the batch fits, run `python scripts/muse.py apply --count N` without refreshing in between. Default to one job for the first run. Never use the user's screen or bypass a hiring site's rules. Do not schedule daily submissions unless requested.
+For explicit application requests, check the preview against the user's selected scope, free usage limits and previously submitted roles. When the batch fits, run `python scripts/muse.py apply --count N` without refreshing in between. Default to one job for the first run. Never use the user's screen or bypass a hiring site's rules. Do not schedule daily submissions unless requested.
 
 Use `python scripts/muse.py status` for dispatch history. Mail acceptance does not prove submission. Hold uncertain outcomes until reconciled. Only use `python scripts/muse.py confirm --url URL --receipt ID` when an employer confirmation is available. Report submitted, dispatched and blocked roles separately.
