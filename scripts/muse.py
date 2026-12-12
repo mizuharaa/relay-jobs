@@ -34,6 +34,8 @@ def target(url):
     if u.scheme != 'https' or not re.fullmatch(r'/[A-Za-z0-9_./-]+', u.path) or '..' in u.path:
         return
     host = u.netloc.lower()
+    if host == 'careers.withwaymo.com' and u.path == '/jobs' and re.fullmatch(r'gh_jid=\d+', u.query):
+        return 'job-boards.greenhouse.io/waymo/jobs/' + u.query[7:], 'https://' + host + '/jobs?' + u.query
     if host in ('boards.greenhouse.io', 'job-boards.greenhouse.io'):
         host = 'job-boards.greenhouse.io'
         if not re.fullmatch(r'/[\w.-]+/jobs/\d+', u.path):

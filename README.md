@@ -1,6 +1,6 @@
 # Relay
 
-A Python terminal skill for US robotics, hardware and software searches. The collector reads public sources. A separate command emails instructions and selected links to your own Meta Muse agent. Relay asks Muse to use its own browser on the employer?s site. No paid application service is required. This is an independent integration. No Jobright account access.
+A Python terminal skill for US robotics, hardware and software searches. The collector reads [Waymo](https://boards-api.greenhouse.io/v1/boards/waymo/jobs) and [Skydio](https://api.ashbyhq.com/posting-api/job-board/skydio) internship postings directly alongside public Simplify and Jobright feeds. Search and preview require no subscription. A separate command emails instructions and selected links to your own Meta Muse agent. Relay asks Muse to use its own browser on the employer?s site. No paid application service is required. This is an independent integration. No Jobright account access.
 
 ## Quick start
 

@@ -45,6 +45,9 @@ class Bridge(unittest.TestCase):
             db.close()
 
     def test_targets(self):
+        waymo = 'https://careers.withwaymo.com/jobs?gh_jid=123'
+        self.assertEqual(muse.target(waymo)[0], muse.target('https://boards.greenhouse.io/waymo/jobs/123')[0])
+        self.assertIsNone(muse.target(waymo + '&next=other'))
         self.assertEqual(muse.target('https://boards.greenhouse.io/acme/jobs/123?from=test'),
                          muse.target('https://job-boards.greenhouse.io/acme/jobs/123'))
         for host in ['jobs.lever.co.evil.org', 'bad@jobs.lever.co', 'localhost']:

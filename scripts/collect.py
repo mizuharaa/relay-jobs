@@ -16,6 +16,8 @@ from urllib.request import Request, urlopen
 DATA = Path(os.environ.get('JOBRIGHT_DATA', Path.home() / '.codex' / 'jobright-daily'))
 PRIORITY = {'asml','uber','tesla','waymo','nvidia','apple','google','amazon','microsoft','meta','amd','intel','qualcomm','skydio'}
 FEEDS = {
+    'waymo-intern': 'https://boards-api.greenhouse.io/v1/boards/waymo/jobs',
+    'skydio-intern': 'https://api.ashbyhq.com/posting-api/job-board/skydio',
     'simplify-intern': 'https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json',
     'simplify-newgrad': 'https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json',
     'jobright-swe-intern': 'https://raw.githubusercontent.com/jobright-ai/2026-Software-Engineer-Internship/master/README.md',
@@ -69,6 +71,30 @@ def parse_jobright(body):
     return jobs
 
 
+def parse_feed(source, body):
+    if source.startswith('jobright'):
+        return parse_jobright(body)
+    data = json.loads(body)
+    if source.startswith('simplify'):
+        return data
+    rows = []
+    for job in data['jobs']:
+        title = job['title']
+        if not re.search(r'\b(?:intern(?:ship)?|co-op)\b', title, re.I):
+            continue
+        if re.search(r'\b(?:Ph\.?D|MS|masters?)\b', title, re.I) and not re.search(r'\b(?:BS|bachelors?)\b', title, re.I):
+            continue
+        if source == 'waymo-intern':
+            url, location = job['absolute_url'], job['location']['name']
+        else:
+            if job['isListed'] is not True:
+                continue
+            url, location = job['jobUrl'], job['location']
+        rows.append(dict(company_name=source.split('-')[0].title(), title=title,
+                         locations=[location], url=url, active=True))
+    return rows
+
+
 def classify(job, source):
     title = job.get('title', '')
     if not isinstance(title, str) or job.get('active') is not True or job.get('is_visible') is False:
@@ -110,7 +136,7 @@ def location_status(locations):
             return 'US'
         if any(code in US_STATES for code in re.findall(r',\s*([A-Z]{2})(?:\s|,|$)', location)):
             return 'US'
-    outside = r'Canada|United Kingdom|Germany|France|India|China|Singapore|Australia|Netherlands|Portugal|Poland|Israel|Ireland|Japan|Sweden|Spain|Italy|Brazil|Vietnam|(?:,\s*(?:ON|BC|QC|AB|GB|UK|PT|DE|FR|CA))$'
+    outside = r'Canada|Switzerland|United Kingdom|Germany|France|India|China|Singapore|Australia|Netherlands|Portugal|Poland|Israel|Ireland|Japan|Sweden|Spain|Italy|Brazil|Vietnam|(?:,\s*(?:ON|BC|QC|AB|GB|UK|PT|DE|FR|CA))$'
     if locations and all(re.search(outside, loc, re.I) for loc in locations):
         return 'outside_US'
     return 'review_location'
@@ -134,7 +160,7 @@ def run():
     for source, url in FEEDS.items():
         try:
             body = fetch(url)
-            jobs = json.loads(body) if source.startswith('simplify') else parse_jobright(body)
+            jobs = parse_feed(source, body)
             if not isinstance(jobs, list) or not jobs or not all(isinstance(j, dict) for j in jobs):
                 raise ValueError('Expected nonempty list of job objects')
             selected = []
@@ -144,6 +170,8 @@ def run():
                 if not lane or location == 'outside_US':
                     continue
                 url_job = canonical(job['url'])
+                if re.fullmatch(r'https://jobs\.ashbyhq\.com/skydio/[\da-f-]{36}/application(?:\?embed=true)?', url_job):
+                    url_job = url_job.split('/application')[0]
                 key = hashlib.sha256(url_job.encode()).hexdigest()[:24]
                 selected.append(key)
                 if key in found:
@@ -196,6 +224,9 @@ def run():
 
 
 def self_test():
+    role = dict(title='BS/MS Software Intern', location='Seattle, WA', jobUrl='https://example.org/job', isListed=True)
+    sample = json.dumps({'jobs': [role, dict(role, isListed=False), dict(role, title='PhD AI Intern')]})
+    assert len(parse_feed('skydio-intern', sample)) == 1
     base = {'title': 'Robotics Intern Summer 2027', 'active': True, 'terms': [], 'degrees': ["Bachelor's"]}
     assert classify(base, 'simplify-intern') == 'robotics'
     for title in ('Electrical Engineer Intern', 'FPGA Design Intern', 'Test Bench Automation Intern'):
@@ -209,6 +240,7 @@ def self_test():
     assert classify(dict(base, title='Software Engineer'), 'newgrad') == 'swe'
     assert classify(dict(base, title='Software Internship 2027'), 'intern') == 'swe'
     assert classify(dict(base, title='Robotics Internship Fall 2027'), 'intern') is None
+    assert location_status(['Zurich, Switzerland']) == 'outside_US'
     assert location_status(['Boston, MA']) == 'US'
     assert location_status(['Toronto, ON, Canada']) == 'outside_US'
     assert location_status(['Remote']) == 'review_location'
