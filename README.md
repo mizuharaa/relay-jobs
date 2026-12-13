@@ -59,3 +59,9 @@ docker run --rm -v /private/relay:/data --env-file /private/relay.env relay dail
 ```
 
 Schedule the last command only after testing a single live dispatch. Keep the env file outside the repository and readable only by the operator. The daily command refreshes feeds and requests real applications. Stop its scheduler to stop new requests. Cancel pending work inside Muse separately. The static site uses only sample data.
+
+## Review per role
+
+Open docs/index.html offline or use the [review demo](https://mizuharaa.github.io/relay-jobs/). Import the collector's private jobs.json, choose the base variant, then paste the original and proposed text via Edit text. Review up to 1,000 lines at once. Unchanged lines anchor the comparison. Accept or reject each differing line and download the approved plain text. Review decisions live in the tab until reload. Samples are fictitious. This editor does not generate a PDF, replace your selected files or send applications.
+
+Use Agent instructions to draft RELAY.md and place it beside profile.json. This optional UTF-8 file (4,000 characters maximum) is included in the Muse preview and in any dispatched message. Keep secrets out. It guides the agent on targets, exclusions and checklists. It does not enable submission or change the collector's filters. Inspect the exact preview and selected PDF before dispatch.

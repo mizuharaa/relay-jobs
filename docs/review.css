@@ -1,0 +1,51 @@
+h1{font-size:clamp(42px,5.6vw,82px);margin-top:48px}
+.workbench{text-align:left;margin:38px auto 0;padding:12px;border:1px solid #dfdfdf;border-radius:24px;background:#f3f3f3;box-shadow:0 15px 50px #0000000c}
+.workbench :where(button,select,.file){font:500 15px/1.3 Arial,sans-serif;letter-spacing:-.02em;min-height:42px;padding:10px 15px;border:1px solid #d7d7d7;background:white;color:#181818;border-radius:10px;cursor:pointer}
+.workbench :is(button,select,.file):hover{border-color:#111}
+.workbench :focus-visible,.file:focus-within{outline:3px solid #d04a00;outline-offset:2px}
+.workbench [hidden]{display:none}
+.toolrow,.decision,.choose,.votes{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.toolrow{padding:0 4px 12px 14px}
+.toolrow strong,.decision output{margin-right:auto;font-size:15px}
+.toolrow .file{display:inline-flex;align-items:center;position:relative;background:none;border-color:transparent}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.choose,#policy,#editor{background:white;padding:20px 24px;border-radius:14px;margin-bottom:5px}
+.choose{align-items:end;gap:20px}
+.choose label:first-child{flex:2;min-width:0}
+.choose label:nth-child(2){flex:1;min-width:140px}
+.workbench label{font-size:14px;color:#525252}
+.workbench select,.workbench textarea{display:block;width:100%;margin-top:5px;font-size:16px}
+.workbench textarea{padding:12px;border:1px solid #aaa;border-radius:8px;font:15px/1.5 monospace}
+.workbench summary{cursor:pointer}
+#changes{background:white;border-radius:14px;overflow:hidden}
+.pair,.heads{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.heads{padding:18px 0 14px;font-size:15px;font-weight:bold}
+.heads span{padding:0 23px}
+.pair p{padding:17px 24px 17px 44px;font:16px/1.42 Arial,sans-serif;letter-spacing:-.01em;position:relative;background:#fff0ec;overflow-wrap:anywhere;white-space:pre-wrap}
+.pair p:before{content:'−';position:absolute;left:20px;color:#a43811}
+.pair p+p{background:#e1f6ec}
+.pair p+p:before{content:'+';color:#04633e}
+.pair p.chosen{box-shadow:inset 0 0 0 2px #242424}
+.votes{padding:9px 22px;justify-content:end}
+.votes span{margin-right:auto;font:13px monospace;color:#666}
+.workbench [aria-pressed=true],#approve,#export,#compare{background:#181818;color:white;border-color:#181818}
+.decision{padding:16px 10px 4px}
+#approve:disabled{background:#dedede;border-color:transparent;color:#555;cursor:default}
+#export{background:#ff722e;color:#141414;border:0}
+.private{text-align:center;font-size:14px;color:#595959;margin-top:20px}
+#changes>p{padding:24px}
+#editor p,#policy p{font-size:14px;margin:12px 0}
+#editor button{display:inline-flex}
+@media(max-width:660px){
+.toolrow{padding:0 0 10px;gap:3px}.toolrow strong{width:100%;margin:4px 8px}
+.choose{display:grid;grid-template-columns:1fr auto;padding:14px;gap:10px}.choose label:first-child{grid-column:1/-1}
+.workbench{padding:7px}.workbench button,.workbench .file{font-size:14px;padding:9px}
+.pair{display:block}.heads{display:none}.pair p{padding:13px 14px 13px 30px}.pair p:before,.pair p+p:before{left:10px}
+.votes{padding:8px;gap:5px}.votes span{font-size:12px}.decision{padding:12px 6px}.decision output{width:100%}
+}
+
+.pencil{width:.94em;height:.94em;vertical-align:-.08em;margin-right:.02em}
+.votes button:last-child:not([aria-pressed=true]){background:#edf7f0;border-color:#a2cdb4;color:#125031}
+.votes button:hover{box-shadow:0 0 0 1px #181818}
+.decision output{overflow-wrap:anywhere;min-width:0}
+@media(max-width:440px){h1{font-size:clamp(31px,9.3vw,41px)}}

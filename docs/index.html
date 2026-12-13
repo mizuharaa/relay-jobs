@@ -54,9 +54,35 @@ footer{font-size:14px;border-top:1px solid #ddd}
 @media(max-width:430px){.art{width:94%}.letter{padding:4%}.tabs button{padding:8px}nav{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="review.css">
+<script src="review.js" defer></script>
 <header><a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff5c0a"/><path d="M5 11l11 8 11-8M5 17l11 8 11-8" fill="none" stroke="#181415" stroke-width="3"/></svg>Relay</a><nav><a href="#setup">Setup</a><a href="https://github.com/mizuharaa/relay-jobs">GitHub ↗</a></nav></header>
 <main>
-<section class="hero"><h1>From shortlist<br>to submitted.</h1><p>Find jobs from your terminal. Send a batch to Muse and track the applications employers confirm.</p></section>
+<section class="hero"><h1>Review your résumé<br>one <svg class="pencil" viewBox="0 0 80 80" aria-hidden="true"><g transform="rotate(38 40 40)"><rect x="27" y="6" width="26" height="56" rx="6" fill="#ff712f"/><path d="M27 60h26L40 78Z" fill="#f5bb83"/><path d="M35 71h10l-5 7Z" fill="#151515"/><path fill="#1c1c1c" d="M27 17h26v6H27z"/><path fill="#ffb135" d="M32 23h7v37h-7z"/></g></svg>change at a time.</h1><p>Choose a role, compare the wording and keep only the edits you can defend.</p></section>
+<section class="workbench" aria-label="Résumé review">
+  <div class="toolrow"><strong id="mode">Sample roles</strong><label class="file">Import jobs.json<input type="file" id="jobs" accept=".json"></label><button id="rules">Agent instructions</button></div>
+  <details id="policy" hidden open><summary>RELAY.md</summary>
+    <textarea id="guide" aria-label="Relay instructions" rows="6" maxlength="4000"># Target
+US internships in software, embedded systems and robotics.
+# Checklist
+- [ ] Verify the degree window
+- [ ] Keep metrics and responsibilities accurate
+- [ ] Leave applications for my review</textarea>
+    <button id="download-guide">Save RELAY.md</button><p>Place this in your private Relay data folder for the agent. No applications are sent here.</p>
+  </details>
+  <div class="choose"><label>Role<select id="role"></select></label>
+    <label>Base résumé<select id="base"><option>Robotics</option><option>Software</option></select></label>
+    <button id="edit">Edit text</button></div>
+  <div id="editor" hidden>
+    <label>Original text<textarea rows="6" id="original"></textarea></label>
+    <label>Suggested text<textarea rows="6" id="draft"></textarea></label>
+    <p>Paste or edit plain text. New lines and deleted lines appear in the comparison. Changing text resets this version’s decisions.</p>
+    <button id="compare">Compare lines</button><button id="cancel">Cancel</button>
+  </div>
+  <div id="changes"></div>
+  <div class="decision"><output id="progress" aria-live="polite"></output><button id="approve">Approve résumé</button><button id="export" hidden>Download .txt</button></div>
+</section>
+<p class="private">Review stays in this tab until reload. Download your approved text before leaving.</p>
 <section class="stage" aria-label="Interactive example">
 <svg id="waves" viewBox="0 0 1100 450" preserveAspectRatio="none" aria-hidden="true"></svg>
 <div><small>Interactive demo / Sample job</small>
