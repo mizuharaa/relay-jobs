@@ -26,6 +26,10 @@ class Bridge(unittest.TestCase):
             def run(*args):
                 with patch.object(muse.sys, 'argv', ['muse.py', *args]):
                     muse.main()
+            guide = muse.DATA / 'RELAY.md'
+            guide.write_text('x' * 4001)
+            self.assertRaises(ValueError, run, 'preview')
+            guide.write_text('- [ ] Check graduation window')
             run('preview')
             smtp.assert_not_called()
             pdf.write_bytes(b'%PDF-changed')
@@ -37,6 +41,7 @@ class Bridge(unittest.TestCase):
             send.assert_called_once()
             message = send.call_args.args[0]
             self.assertEqual(message['To'], 'agent@muse.ai')
+            self.assertIn('Check graduation window', message.get_content())
             self.assertIn('directly through the official employer forms', message.get_content())
             self.assertIn('Stop at the free usage limit', message.get_content())
             run('confirm', '--url', url, '--receipt', 'example-id')

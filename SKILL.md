@@ -10,3 +10,6 @@ For setup run `python scripts/muse.py setup`. Refresh listings with `python scri
 For explicit application requests, check the preview against the user's selected scope, free usage limits and previously submitted roles. When the batch fits, run `python scripts/muse.py apply --count N` without refreshing in between. Default to one job for the first run. Never use the user's screen or bypass a hiring site's rules. Do not schedule daily submissions unless requested.
 
 Use `python scripts/muse.py status` for dispatch history. Mail acceptance does not prove submission. Hold uncertain outcomes until reconciled. Only use `python scripts/muse.py confirm --url URL --receipt ID` when an employer confirmation is available. Report submitted, dispatched and blocked roles separately.
+
+## Role review
+Read optional RELAY.md in the private data directory before proposing edits. Respect its targets, exclusions and checklist within existing permissions. Keep the original and suggested résumé text aligned by line and use docs/index.html for per-role decisions. Approval of text never authorizes submission. A separate dispatch sends the guide to Muse and still names the configured PDF, so verify its contents match the approved version first.
