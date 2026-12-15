@@ -34,6 +34,10 @@
     }
     return rows
   }
+  async function digest(bytes){
+    const hash=await crypto.subtle.digest('SHA-256',bytes)
+    return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+  }
   function download(name, content) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([content], {type:'text/plain;charset=utf-8'}))
@@ -44,8 +48,14 @@
   function progress(){
     const remaining = state.changes.filter(i=>state.picks[i]===undefined).length
     get('progress').textContent = state.approved?'Approved for '+role.value:
+      local&&!state.pdf?'Choose a base PDF before approval.':
       remaining?remaining+' of '+state.changes.length+' changes left':state.before.length?'Ready for review':'Add your résumé text to begin.'
-    get('approve').disabled=!!remaining||!state.before.length||state.approved||!result().trim()
+    get('source').hidden=!local||!get('editor').hidden
+    get('fingerprint').textContent=state.notice||(state.pdf?
+      state.pdf.name+' · SHA-256 '+state.pdf.hash.slice(0,12):'Select the original PDF to approve this version. Only its fingerprint is saved.')
+    get('approve').hidden=local&&!!state.approved
+    get('record').hidden=!local||!state.approved
+    get('approve').disabled=(local&&!state.pdf)||!!remaining||!state.before.length||state.approved||!result().trim()
     get('export').hidden=!state.approved
   }
   function result(){
@@ -94,7 +104,8 @@
   }
   function load(){
     get('editor').hidden=true
-    const key=role.selectedIndex+'-'+base.value
+    const id=role.selectedOptions[0].dataset.id
+    const key=id+'-'+base.value
     if(!versions.has(key)){
       const data=local?[]:bullets[base.value]
       const before=data.map(x=>x[0]),after=data.map(x=>x[1])
@@ -102,7 +113,7 @@
         before.unshift('Engineering student seeking an internship.')
         after.unshift('Engineering student interested in '+examples[role.selectedIndex][2]+'.')
       }
-      versions.set(key,{before,after,picks:{}})
+      versions.set(key,{id,variant:base.value==='Software'?'swe':'robotics',before,after,picks:{}})
     }
     state=versions.get(key)
     render()
@@ -113,8 +124,9 @@
   }
   base.onchange=()=>{role.selectedOptions[0].dataset.variant=base.value;load()}
   function populate(rows){
-    role.replaceChildren(...rows.map(([title,variant])=>{
+    role.replaceChildren(...rows.map(([title,variant,id],index)=>{
       const option=new Option(title,title)
+      option.dataset.id=id||String(index)
       option.dataset.variant=variant
       return option
     }))
@@ -123,6 +135,7 @@
   }
   function editing(active){
     get('editor').hidden=!active
+    get('source').hidden=active||!local
     for(const id of ['role','base','edit','jobs'])get(id).disabled=active
     get('changes').hidden=active
     document.querySelector('.decision').hidden=active
@@ -151,7 +164,40 @@
     get('policy').open=true
   }
   get('download-guide').onclick=()=>download('RELAY.md',get('guide').value)
-  get('approve').onclick=()=>{state.approved=true;progress()}
+  get('pdf').onchange=async e=>{
+    const file=e.target.files[0], version=state
+    if(!file)return
+    e.target.value=''
+    const previous=version.pdf
+    version.pdf=null
+    version.approved=false
+    version.notice='Checking PDF…'
+    e.target.disabled=true
+    progress()
+    try{
+      if(file.size>25000000||await file.slice(0,5).text()!=='%PDF-')throw Error()
+      const hash=await digest(await file.arrayBuffer())
+      if(previous?.hash!==hash)version.picks={}
+      version.pdf={name:file.name,hash}
+      version.notice=''
+    }catch{
+      version.picks={}
+      version.notice='Choose a readable PDF under 25 MB. Use HTTPS or the offline page.'
+    }finally{
+      e.target.disabled=false
+      if(state===version)render()
+    }
+  }
+  get('approve').onclick=()=>{state.approved=new Date().toISOString();progress()}
+  get('record').onclick=async()=>{
+    const {id,variant,pdf,approved}=state, text=result()
+    const payload=[id,variant,pdf.hash,approved,text]
+    const checksum=await digest(new TextEncoder().encode(JSON.stringify(payload)))
+    if(state.id!==id||state.variant!==variant||state.approved!==approved)return
+    download('relay-'+id+'-'+checksum.slice(0,8)+'.json',JSON.stringify({
+      job_id:id,variant,pdf_sha256:pdf.hash,approved_at:approved,text,checksum
+    },null,2))
+  }
   get('export').onclick=()=>download(role.value.replace(/[^a-z0-9-]+/gi,'-').slice(0,100)+'-'+base.value+'.txt',result())
   get('jobs').onchange=async e=>{
     const file=e.target.files[0]
@@ -159,13 +205,13 @@
     try{
       if(file.size>25000000)throw Error()
       const jobs=JSON.parse(await file.text())
-      const rows=jobs.filter(j=>j.status==='lead_only'&&typeof j.company==='string'&&typeof j.title==='string'&&typeof j.id==='string')
-        .map(j=>[j.company+' · '+j.title+' · '+j.id.slice(0,8),j.lane==='swe'?'Software':'Robotics'])
-      if(!rows.length)throw Error()
+      const rows=jobs.filter(j=>j.status==='lead_only'&&typeof j.company==='string'&&typeof j.title==='string'&&typeof j.id==='string'&&/^[a-f0-9]{24}$/.test(j.id))
+        .map(j=>[j.company+' · '+j.title+' · '+j.id,j.lane==='swe'?'Software':'Robotics',j.id])
+      if(!rows.length||new Set(rows.map(row=>row[2])).size!==rows.length)throw Error()
       if([...versions.values()].some(v=>v.approved||Object.keys(v.picks).length||v.edited)&&!confirm('Replace this review? Download approved text first.'))return
       local=true
       populate(rows)
-      get('mode').textContent=rows.length+' local roles'
+      get('mode').textContent=rows.length+(rows.length===1?' local role':' local roles')
     }catch{get('mode').textContent='Choose jobs.json with active leads.'}
     finally{e.target.value=''}
   }

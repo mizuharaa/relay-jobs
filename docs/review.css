@@ -49,3 +49,9 @@ h1{font-size:clamp(42px,5.6vw,82px);margin-top:48px}
 .votes button:hover{box-shadow:0 0 0 1px #181818}
 .decision output{overflow-wrap:anywhere;min-width:0}
 @media(max-width:440px){h1{font-size:clamp(31px,9.3vw,41px)}}
+
+#source{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:12px 20px;background:white;border-radius:14px;margin-bottom:5px}
+#source .file{position:relative;color:#181818}
+#fingerprint{font-size:14px;line-height:1.45;color:#484848;overflow-wrap:anywhere;flex:1 1 180px}
+#record{background:#181818;color:white}
+@media(max-width:660px){#source{padding:12px 14px}}
