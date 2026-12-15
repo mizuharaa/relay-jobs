@@ -55,3 +55,7 @@ h1{font-size:clamp(42px,5.6vw,82px);margin-top:48px}
 #fingerprint{font-size:14px;line-height:1.45;color:#484848;overflow-wrap:anywhere;flex:1 1 180px}
 #record{background:#181818;color:white}
 @media(max-width:660px){#source{padding:12px 14px}}
+
+#archive{padding:12px 10px 4px;font-size:14px;line-height:1.5}
+#archive code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#202020;color:white;border-radius:10px}
+#archive p{margin:10px 0}

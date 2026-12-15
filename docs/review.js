@@ -57,6 +57,8 @@
     get('record').hidden=!local||!state.approved
     get('approve').disabled=(local&&!state.pdf)||!!remaining||!state.before.length||state.approved||!result().trim()
     get('export').hidden=!state.approved
+    get('archive').hidden=!local||!state.approved
+    get('commands').textContent='python scripts/muse.py review --file review.json\npython scripts/muse.py history --job '+state.id
   }
   function result(){
     return state.rows.map((pair,i)=>pair[state.picks[i]||0]).filter(x=>x!==undefined).join('\n')
@@ -136,6 +138,7 @@
   function editing(active){
     get('editor').hidden=!active
     get('source').hidden=active||!local
+    get('archive').hidden=active||!local||!state.approved
     for(const id of ['role','base','edit','jobs'])get(id).disabled=active
     get('changes').hidden=active
     document.querySelector('.decision').hidden=active

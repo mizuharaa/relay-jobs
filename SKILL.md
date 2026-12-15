@@ -13,3 +13,5 @@ Use `python scripts/muse.py status` for dispatch history. Mail acceptance does n
 
 ## Role review
 Read optional RELAY.md in the private data directory before proposing edits. Respect its targets, exclusions and checklist within existing permissions. Keep the original and suggested résumé text aligned by line and use docs/index.html for per-role decisions. Approval of text never authorizes submission. A separate dispatch sends the guide to Muse and still names the configured PDF, so verify its contents match the approved version first.
+
+Use `python scripts/muse.py review --file PATH` for the user's own saved review JSON. Use `python scripts/muse.py history` to list versions and `history --job ID` for exact wording. Keep private text local. Require fresh review on a changed base PDF. These records track wording approval only. Check actual submitted materials separately.
