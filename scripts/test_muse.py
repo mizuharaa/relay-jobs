@@ -49,6 +49,46 @@ class Bridge(unittest.TestCase):
             self.assertEqual(db.execute('SELECT state,receipt FROM queue').fetchall(), [('confirmed','example-id')])
             db.close()
 
+    def test_review_history_is_local_and_bound_to_the_source(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(muse, 'DATA', muse.Path(directory)):
+            job = 'a' * 24
+            pdf = muse.DATA / 'base.pdf'
+            pdf.write_bytes(b'%PDF-old')
+            info = dict(path=str(pdf), confirmed_by_user=True, sha256=muse.hashlib.sha256(pdf.read_bytes()).hexdigest())
+            profile = muse.DATA / 'profile.json'
+            profile.write_text(json.dumps(dict(resumes={'swe': info})))
+            (muse.DATA / 'jobs.json').write_text(json.dumps([dict(id=job, status='lead_only', company='Demo', title='Developer')]))
+            path = muse.DATA / 'review.json'
+            db = muse.ledger(':memory:')
+            self.addCleanup(db.close)
+            record = dict(job_id=job, variant='swe', pdf_sha256=info['sha256'],
+                          approved_at='2026-12-15T02:00:00.000Z', text='Résumé\nC++')
+            def export():
+                payload = json.dumps(list(record.values()), separators=(',', ':'), ensure_ascii=False)
+                path.write_text(json.dumps(dict(record, checksum=muse.hashlib.sha256(payload.encode()).hexdigest())))
+            export()
+            with redirect_stdout(StringIO()) as output:
+                muse.save_review(db, path)
+                muse.save_review(db, path)
+                self.assertEqual(db.execute('SELECT count(*) FROM reviews').fetchone()[0], 1)
+                path.write_text(path.read_text().replace('C++', 'Rust'))
+                self.assertRaisesRegex(ValueError, 'Review changed', muse.save_review, db, path)
+                record['job_id'] = job[:-1] + 'b'
+                export()
+                self.assertRaisesRegex(ValueError, 'Job ID', muse.save_review, db, path)
+                record.update(job_id=job, text='Résumé updated')
+                export()
+                muse.save_review(db, path)
+                pdf.write_bytes(b'%PDF-new')
+                info['sha256'] = muse.hashlib.sha256(pdf.read_bytes()).hexdigest()
+                profile.write_text(json.dumps(dict(resumes={'swe': info})))
+                self.assertRaisesRegex(ValueError, 'Base PDF changed', muse.save_review, db, path)
+                muse.history(db, job)
+                self.assertEqual(output.getvalue().count('PDF changed or unavailable'), 2)
+                self.assertIn('Résumé updated', output.getvalue())
+                self.assertIn('Demo · Developer', output.getvalue())
+                self.assertEqual(db.execute('SELECT count(*) FROM queue').fetchone()[0], 0)
+
     def test_targets(self):
         waymo = 'https://careers.withwaymo.com/jobs?gh_jid=123'
         self.assertEqual(muse.target(waymo)[0], muse.target('https://boards.greenhouse.io/waymo/jobs/123')[0])

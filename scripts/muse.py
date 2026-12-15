@@ -70,16 +70,19 @@ def select(jobs, seen, count):
     return batch
 
 
+def checked_pdf(profile, lane):
+    info = profile['resumes'][lane]
+    path = Path(info['path'])
+    data = path.read_bytes()
+    if (info['confirmed_by_user'] is not True or not data.startswith(b'%PDF-')
+            or hashlib.sha256(data).hexdigest() != info['sha256']):
+        raise ValueError('Check selected PDF for ' + lane)
+    return path.name, info['sha256']
+
+
 def packet(batch, profile):
-    files = {}
-    for _, lane in batch.values():
-        info = profile['resumes'][lane]
-        path = Path(info['path'])
-        data = path.read_bytes()
-        if (info['confirmed_by_user'] is not True or not data.startswith(b'%PDF-')
-                or hashlib.sha256(data).hexdigest() != info['sha256']):
-            raise ValueError('Check selected PDF for ' + lane)
-        files[lane] = path.name
+    lanes = {lane for _, lane in batch.values()}
+    files = {lane: checked_pdf(profile, lane)[0] for lane in lanes}
     facts = {k: profile[k] for k in ('graduation', 'degree', 'availability', 'work_authorization',
                                       'sponsorship', 'relocation', 'robotics_terms')}
     guide = DATA / 'RELAY.md'
@@ -134,16 +137,65 @@ def ledger(path):
     db.execute('CREATE TABLE IF NOT EXISTS queue (id TEXT PRIMARY KEY, url TEXT, lane TEXT, state TEXT, message TEXT, created TEXT)')
     if 'receipt' not in {row[1] for row in db.execute('PRAGMA table_info(queue)')}:
         db.execute('ALTER TABLE queue ADD COLUMN receipt TEXT')
+    db.execute("""CREATE TABLE IF NOT EXISTS reviews (
+        checksum TEXT PRIMARY KEY, job_id TEXT, variant TEXT, pdf_sha256 TEXT, approved_at TEXT, wording TEXT, role TEXT
+    )""")
     return db
+
+
+def save_review(db, path):
+    if not path or not path.is_file() or path.stat().st_size > 25_000_000:
+        raise ValueError('Choose a local Relay review JSON under 25 MB with --file')
+    record = json.loads(path.read_text(encoding='utf-8'))
+    keys = ('job_id', 'variant', 'pdf_sha256', 'approved_at', 'text')
+    if not isinstance(record, dict) or not all(isinstance(record.get(k), str) and record[k].strip() for k in keys):
+        raise ValueError('Incomplete review')
+    values = [record[k] for k in keys]
+    job, lane, source, approved, _ = values
+    encoded = json.dumps(values, ensure_ascii=False, separators=(',', ':')).encode()
+    checksum = hashlib.sha256(encoded).hexdigest()
+    if checksum != record.get('checksum') or lane not in ('swe', 'robotics'):
+        raise ValueError('Review changed. Export it again.')
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z', approved) or not datetime.fromisoformat(approved).tzinfo:
+        raise ValueError('Expected a UTC approval time')
+    lead = next((j for j in read('jobs.json') if j['id'] == job and j['status'] == 'lead_only'), None)
+    if not lead or not re.fullmatch('[a-f0-9]{24}', job):
+        raise ValueError('Job ID missing from current leads')
+    if checked_pdf(read('profile.json'), lane)[1] != source:
+        raise ValueError('Base PDF changed. Review this role again.')
+    with db:
+        role = f"{lead['company']} · {lead['title']}"
+        added = db.execute('INSERT OR IGNORE INTO reviews VALUES (?,?,?,?,?,?,?)', [checksum, *values, role])
+    print('Saved review' if added.rowcount else 'Already saved', job, lane, approved)
+
+
+def history(db, job):
+    rows = db.execute("""SELECT job_id, variant, approved_at, pdf_sha256, wording, role FROM reviews
+                         WHERE ? IS NULL OR job_id=? ORDER BY approved_at DESC""", (job, job))
+    current = {}
+    for identifier, lane, approved, source, text, role in rows:
+        if lane not in current:
+            try:
+                current[lane] = checked_pdf(read('profile.json'), lane)[1]
+            except (ValueError, KeyError, OSError, TypeError):
+                current[lane] = None
+        status = 'PDF matches' if current[lane] == source else 'PDF changed or unavailable'
+        print(identifier, json.dumps(role, ensure_ascii=False), lane, approved, source, status)
+        if job:
+            print(json.dumps(text, ensure_ascii=False))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['setup', 'preview', 'apply', 'status', 'daily', 'confirm'])
+    parser.add_argument('action', choices=['setup', 'preview', 'apply', 'status', 'daily', 'confirm', 'review', 'history'])
+    parser.add_argument('--file', type=Path)
+    parser.add_argument('--job')
     parser.add_argument('--url')
     parser.add_argument('--receipt')
     parser.add_argument('--count', type=int, default=1)
     args = parser.parse_args()
+    if (args.file and args.action != 'review') or (args.job and args.action != 'history'):
+        parser.error('Use review --file PATH or history --job ID')
     if args.action == 'setup':
         print(SETUP)
         return
@@ -157,6 +209,13 @@ def main():
 
 
 def execute(db, args, parser):
+    if args.action == 'review':
+        try:
+            return save_review(db, args.file)
+        except (ValueError, KeyError, OSError, TypeError) as error:
+            parser.error(str(error))
+    if args.action == 'history':
+        return history(db, args.job)
     if args.action == 'confirm':
         if not args.url or not (args.receipt or '').strip():
             parser.error('supply the dispatched --url and employer --receipt')
