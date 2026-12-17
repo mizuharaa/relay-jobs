@@ -1,7 +1,7 @@
 import sqlite3
 import tempfile
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import unittest
 from unittest.mock import patch
@@ -20,7 +20,7 @@ class Bridge(unittest.TestCase):
             facts = dict(graduation='2030', degree='BS', availability='summer', work_authorization={},
                          sponsorship={}, relocation={}, robotics_terms=[], resumes={'swe': info})
             url = 'https://job-boards.greenhouse.io/example/jobs/123'
-            job = dict(company='example', location_check='US', sources=['intern'], status='lead_only', lane='swe', url=url)
+            job = dict(id='a'*24, company='example', location_check='US', sources=['intern'], status='lead_only', lane='swe', url=url)
             for name, value in [('profile', facts), ('jobs', [job]), ('status', dict(checked_at=muse.datetime.now(muse.timezone.utc).isoformat()))]:
                 (muse.DATA / (name + '.json')).write_text(json.dumps(value))
             def run(*args):
@@ -31,6 +31,9 @@ class Bridge(unittest.TestCase):
             self.assertRaises(ValueError, run, 'preview')
             guide.write_text('- [ ] Check graduation window')
             run('preview')
+            run('preview', '--job', job['id'])
+            with redirect_stderr(StringIO()):
+                self.assertRaises(SystemExit, run, 'apply', '--job', 'b'*24)
             smtp.assert_not_called()
             pdf.write_bytes(b'%PDF-changed')
             self.assertRaises(ValueError, run, 'apply')
@@ -47,6 +50,41 @@ class Bridge(unittest.TestCase):
             run('confirm', '--url', url, '--receipt', 'example-id')
             db = muse.ledger(muse.DATA / 'muse.sqlite')
             self.assertEqual(db.execute('SELECT state,receipt FROM queue').fetchall(), [('confirmed','example-id')])
+            db.close()
+
+    @patch('muse.smtplib.SMTP_SSL')
+    def test_brief_is_preview_only_until_matching_hash_and_never_queues_jobs(self, smtp):
+        with tempfile.TemporaryDirectory() as directory, patch.object(muse, 'DATA', muse.Path(directory)), \
+                patch.dict(muse.os.environ, MUSE_TO='agent@muse.ai', MUSE_GMAIL='test@gmail.com',
+                           MUSE_APP_PASSWORD='test'), redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+            path = muse.DATA / 'night.json'
+            data = dict(mode='morning', data={'repos': []}, brief='private owner notes')
+            path.write_text(json.dumps(data))
+            args = ['muse.py', 'brief', '--nightshift', str(path)]
+
+            def run(*options):
+                with patch.object(muse.sys, 'argv', [*args, *options]):
+                    muse.main()
+
+            run()
+            self.assertNotIn('private owner notes', out.getvalue())
+            old = out.getvalue().split()[-1]
+            url = 'https://job-boards.greenhouse.io/example/jobs/123'
+            job = dict(id='b'*24, company='demo', location_check='US', sources=[], status='lead_only', lane='swe', url=url)
+            (muse.DATA / 'jobs.json').write_text(json.dumps([job]))
+            (muse.DATA / 'status.json').write_text(json.dumps(dict(checked_at=muse.datetime.now(muse.timezone.utc).isoformat())))
+            self.assertRaises(SystemExit, run, '--count', '1', '--send-brief', old)
+            run('--count', '1')
+            smtp.assert_not_called()
+            run('--count', '1', '--send-brief', out.getvalue().split()[-1])
+            send = smtp.return_value.__enter__.return_value.send_message
+            send.assert_called_once()
+            message = send.call_args.args[0]
+            self.assertIn('Advice only', message['Subject'])
+            self.assertIn(url, message.get_content())
+            self.assertIn('nightshift', message.get_content())
+            db = muse.ledger(muse.DATA / 'muse.sqlite')
+            self.assertEqual(db.execute('SELECT count(*) FROM queue').fetchone()[0], 0)
             db.close()
 
     def test_review_history_is_local_and_bound_to_the_source(self):
@@ -70,6 +108,10 @@ class Bridge(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 muse.save_review(db, path)
                 muse.save_review(db, path)
+                lead = dict(id=job, company='Demo', lane='hardware', location_check='US', sources=[],
+                            url='https://job-boards.greenhouse.io/demo/jobs/101', status='lead_only')
+                selected, = muse.select([lead], set(), 1, db).values()
+                self.assertEqual(selected[1], 'swe')
                 self.assertEqual(db.execute('SELECT count(*) FROM reviews').fetchone()[0], 1)
                 path.write_text(path.read_text().replace('C++', 'Rust'))
                 self.assertRaisesRegex(ValueError, 'Review changed', muse.save_review, db, path)
@@ -83,6 +125,7 @@ class Bridge(unittest.TestCase):
                 info['sha256'] = muse.hashlib.sha256(pdf.read_bytes()).hexdigest()
                 profile.write_text(json.dumps(dict(resumes={'swe': info})))
                 self.assertRaisesRegex(ValueError, 'Base PDF changed', muse.save_review, db, path)
+                self.assertRaisesRegex(ValueError, 'Base PDF changed', muse.select, [lead], set(), 1, db)
                 muse.history(db, job)
                 self.assertEqual(output.getvalue().count('PDF changed or unavailable'), 2)
                 self.assertIn('Résumé updated', output.getvalue())
