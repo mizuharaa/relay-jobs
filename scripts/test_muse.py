@@ -89,6 +89,33 @@ class Bridge(unittest.TestCase):
                 self.assertIn('Demo · Developer', output.getvalue())
                 self.assertEqual(db.execute('SELECT count(*) FROM queue').fetchone()[0], 0)
 
+    def test_muse_reports_block_duplicates_and_never_confirm(self):
+        db = muse.ledger(':memory:')
+        self.addCleanup(db.close)
+        url = 'https://boards.greenhouse.io/demo/jobs/42'
+        key, canonical = muse.target(url)
+        row = dict(url=url, status='blocked', note='Sign-in required')
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            path = muse.Path(directory) / 'report.json'
+
+            def report(*rows):
+                path.write_text(json.dumps(dict(results=rows)))
+                muse.reconcile(db, path)
+
+            self.assertRaises(ValueError, report, row, dict(row, url=canonical))
+            self.assertRaises(ValueError, report, row, dict(row, url='https://invalid.example/'))
+            self.assertEqual(db.execute('SELECT count(*) FROM queue').fetchone()[0], 0)
+            report(row)
+            report(dict(row, status='submitted', note='Ref 123'))
+            report(row)
+            self.assertEqual(db.execute('SELECT id,state,muse_note,receipt FROM queue').fetchall(),
+                             [(key, 'reported_submitted', 'Ref 123', None)])
+            job = dict(company='Demo', lane='swe', status='lead_only', location_check='US', sources=[], url=canonical)
+            self.assertFalse(muse.select([job], {r[0] for r in db.execute('SELECT id FROM queue')}, 1))
+            db.execute("UPDATE queue SET state='confirmed',receipt='123'")
+            report(row)
+            self.assertEqual(db.execute('SELECT state FROM queue').fetchone()[0], 'confirmed')
+
     def test_targets(self):
         waymo = 'https://careers.withwaymo.com/jobs?gh_jid=123'
         self.assertEqual(muse.target(waymo)[0], muse.target('https://boards.greenhouse.io/waymo/jobs/123')[0])
