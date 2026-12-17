@@ -11,6 +11,12 @@ For explicit application requests, check the preview against the user's selected
 
 Use `python scripts/muse.py status` for dispatch history. Mail acceptance does not prove submission. Hold uncertain outcomes until reconciled. Only use `python scripts/muse.py confirm --url URL --receipt ID` when an employer confirmation is available. Report submitted, dispatched and blocked roles separately.
 
+## Muse briefs and reports
+
+For Muse advice without submitting applications, run `python scripts/muse.py brief --count N`. Add `--nightshift PATH` for a local muse-plan.json or muse-morning.json. Omit --count with --nightshift to include only Nightshift. Preview locally and check for private content. Only on an explicit request to email this brief, repeat the same command with --send-brief and the printed hash. Never treat a reply as authorization to run tasks or apply.
+
+Use `python scripts/muse.py reconcile --file PATH` for a user-provided Muse results JSON. Reported statuses prevent repeat requests. Verify employer receipts separately. For a particular posting use the full ID with --job instead of --count in brief, preview or explicitly authorized apply. A saved review selects its base PDF variant. Verify the actual PDF contents separately.
+
 ## Role review
 Read optional RELAY.md in the private data directory before proposing edits. Respect its targets, exclusions and checklist within existing permissions. Keep the original and suggested résumé text aligned by line and use docs/index.html for per-role decisions. Approval of text never authorizes submission. A separate dispatch sends the guide to Muse and still names the configured PDF, so verify its contents match the approved version first.
 

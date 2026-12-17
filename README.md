@@ -35,6 +35,34 @@ Preview requires a private profile in ~/.codex/jobright-daily/profile.json or un
 2. Ask Muse for its email address and [verify your own Gmail sender](https://www.meta.com/help/superintelligence/1149305437517250/). Only link mail you alone control. Test by sending a harmless request from that address first.
 3. Set MUSE_TO to your personal @muse.ai destination and MUSE_GMAIL to that verified Gmail address. Use a [Google app password](https://support.google.com/accounts/answer/185833) at the hidden prompt, never your normal password. Scheduled hosts require MUSE_APP_PASSWORD from a private secret store. If your account cannot use app passwords, use preview and paste the result into Muse yourself.
 
+## Ask Muse for a briefing
+
+Run these from Relay. A brief asks for advice and prints a local preview. It includes links, résumé variant names and application counts for the selected jobs. It omits the applicant profile, PDF contents, review text and employer receipts.
+
+```sh
+python scripts/muse.py brief --count 3
+python scripts/muse.py brief --job FULL_JOB_ID
+```
+
+To include [Nightshift](https://github.com/mizuharaa/nightshift), generate a brief in its checkout with `python -m nightshift plan --muse` or `python -m nightshift morning --muse`. Keep your existing config and state flags. If the checkouts are siblings, run either command below from Relay.
+
+```sh
+python scripts/muse.py brief --nightshift ../nightshift/.nightshift/muse-plan.json
+python scripts/muse.py brief --nightshift ../nightshift/.nightshift/muse-morning.json --count 3
+```
+
+The first includes only Nightshift. The second combines both. Inspect project names, goals and outcomes before sharing. Paste the preview into Muse or, to email it, repeat the same command with `--send-brief HASH` using the printed hash. Changes require another preview. Sending a briefing leaves the application queue untouched. Gmail acceptance tells you only that Gmail took the email.
+
+## Import Muse activity
+
+Ask Muse for a JSON file of jobs it handled, including work outside Relay. Use the employer posting URL, one of `submitted`, `blocked` or `needs_review`, and a short single-line note. Leave private answers out.
+
+```json
+{"results":[{"url":"https://job-boards.greenhouse.io/example/jobs/123","status":"blocked","note":"Employer sign-in required"}]}
+```
+
+Run `python scripts/muse.py reconcile --file results.json`, then `python scripts/muse.py status`. Only supported employer links are accepted. A malformed or duplicate entry rejects the whole import. Imported URLs stay out of automatic batches, including blocked and uncertain cases. Check reported submissions against the employer and use confirm separately. Re-importing a report cannot undo a submission or confirmation.
+
 ## Send and reconcile
 
 ```sh
@@ -43,7 +71,9 @@ python scripts/muse.py status
 python scripts/muse.py confirm --url "exact URL from status" --receipt "employer confirmation ID"
 ```
 
-The apply command selects again from current data. Avoid refreshing feeds between preview and apply. It sends links, filenames and the profile facts shown in preview, without attachments or demographic data. A request can lead to real submissions without another prompt. Start with one. Check site rules and [Muse free usage limits](https://www.meta.com/help/subscriptions/1021145227643680/). Some browser actions may require approval. Direct form submission is unverified. Counts are roles requested, not guaranteed submissions. There is no live quota API here.
+For a specific job, replace `--count 1` with `--job FULL_JOB_ID` in both preview and apply. Relay uses the latest saved review for that job to select and check its base PDF. A changed PDF requires a fresh review. Check that the final file in Muse contains the intended wording.
+
+The apply command selects again from current data. Avoid refreshing feeds between preview and apply. It sends links, filenames, PDF fingerprints and the profile facts shown in preview, without attachments or demographic data. A request can lead to real submissions without another prompt. Start with one. Check site rules and [Muse free usage limits](https://www.meta.com/help/subscriptions/1021145227643680/). Some browser actions may require approval. Direct form submission is unverified. Counts are roles requested, not guaranteed submissions. There is no live quota API here.
 
 Only selected US Greenhouse, Ashby, Lever and Workday paths are forwarded. Others stay in jobs.csv. Employers and eligibility still need verification in Muse. The ledger prevents local repeats for the same normalized link. It cannot see applications made elsewhere. Check Sent mail, Muse and employer history for uncertain outcomes. Record confirmed outcomes manually. Never delete the ledger to retry.
 
